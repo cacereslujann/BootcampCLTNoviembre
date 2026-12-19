@@ -1,9 +1,15 @@
 <Solution>
+  <Folder Name="/database/">
+    <File Path="database/01_create_tables.sql" />
+    <File Path="database/02_insert_products.sql" />
+    <File Path="database/03_select_products.sql" />
+    <File Path="database/README.md" />
+  </Folder>
   <Folder Name="/src/">
-    <Project Path="src/BootcampCLTNoviembre.Api/BootcampCLTNoviembre.Api.csproj" Id="bd21937d-f696-42d8-9aa7-16b1d6b042b5" />
-    <Project Path="src/BootcampCLTNoviembre.Application/BootcampCLTNoviembre.Application.csproj" Id="29bb82c5-135b-4d52-a9ea-d8bee387cdbd" />
-    <Project Path="src/BootcampCLTNoviembre.Domain/BootcampCLTNoviembre.Domain.csproj" Id="175a704c-fab8-414e-9dda-80a641c33cde" />
-    <Project Path="src/BootcampCLTNoviembre.Infrastructure/BootcampCLTNoviembre.Infrastructure.csproj" Id="7a8398c2-a5d8-435c-8ea3-4b3444f95294" />
+    <Project Path="src/Products.Api/Products.Api.csproj" Id="3dab8a56-ad76-4c31-81bc-442357a43e67" />
+    <Project Path="src/Products.Application/Products.Application.csproj" Id="8926f5cb-2093-41be-92fb-88b1114f2ebc" />
+    <Project Path="src/Products.Domain/Products.Domain.csproj" Id="7459fc65-23df-4ec3-8d45-3630cf3f35d2" />
+    <Project Path="src/Products.Infrastructure/Products.Infrastructure.csproj" Id="b3b1e08e-cbee-448d-a02c-a5a3887095d6" />
   </Folder>
   <Project Path="BootcampCLTNoviembre/BootcampCLTNoviembre.csproj" />
 </Solution>
