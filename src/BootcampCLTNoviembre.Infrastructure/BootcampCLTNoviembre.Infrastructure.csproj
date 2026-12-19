@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\BootcampCLTNoviembre.Application\BootcampCLTNoviembre.Application.csproj" />
+  </ItemGroup>
+
 </Project>

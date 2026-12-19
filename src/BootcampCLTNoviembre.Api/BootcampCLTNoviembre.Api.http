@@ -1,0 +1,6 @@
+@BootcampCLTNoviembre.Api_HostAddress = http://localhost:5249
+
+GET {{BootcampCLTNoviembre.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
