@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Microsoft.Extensions.Logging;   // ←
 using Products.Application.Abstractions.Messaging;
 using Products.Application.Common;
 using Products.Domain.Products;
@@ -28,7 +29,9 @@ internal sealed class PatchProductCommandValidator : AbstractValidator<PatchProd
 internal sealed class PatchProductCommandHandler(
     IProductRepository repository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : ICommandHandler<PatchProductCommand, ProductResponse>
+    TimeProvider timeProvider,
+    ILogger<PatchProductCommandHandler> logger)   // ←
+    : ICommandHandler<PatchProductCommand, ProductResponse>
 {
     public async Task<ProductResponse> Handle(PatchProductCommand command, CancellationToken ct)
     {
@@ -45,6 +48,9 @@ internal sealed class PatchProductCommandHandler(
             timeProvider.GetUtcNow().UtcDateTime);
 
         await unitOfWork.SaveChangesAsync(ct);
+
+        logger.LogInformation("Producto modificado parcialmente {ProductId} {ProductName}",
+            product.Id, product.Name);   // ←
 
         return product.ToResponse();
     }

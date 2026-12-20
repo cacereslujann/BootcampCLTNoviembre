@@ -1,0 +1,14 @@
+# Volumen persistente: los logs sobreviven si el pod de Seq se reinicia.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seq-data
+  namespace: logging
+  labels:
+    app.kubernetes.io/name: seq
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

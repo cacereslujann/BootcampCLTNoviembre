@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Microsoft.Extensions.Logging;   // ←
 using Products.Application.Abstractions.Messaging;
 using Products.Domain.Products;
 
@@ -17,10 +18,13 @@ internal sealed class CreateProductCommandValidator : AbstractValidator<CreatePr
         RuleFor(x => x.Stock).ValidStock();
     }
 }
+
 internal sealed class CreateProductCommandHandler(
     IProductRepository repository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : ICommandHandler<CreateProductCommand, ProductResponse>
+    TimeProvider timeProvider,
+    ILogger<CreateProductCommandHandler> logger)   // ←
+    : ICommandHandler<CreateProductCommand, ProductResponse>
 {
     public async Task<ProductResponse> Handle(CreateProductCommand command, CancellationToken ct)
     {
@@ -31,7 +35,10 @@ internal sealed class CreateProductCommandHandler(
             timeProvider.GetUtcNow().UtcDateTime);
 
         repository.Add(product);
-        await unitOfWork.SaveChangesAsync(ct); 
+        await unitOfWork.SaveChangesAsync(ct);
+
+        logger.LogInformation("Producto creado {ProductId} {ProductName} con stock {Stock} y precio {Price}",
+            product.Id, product.Name, product.Stock, product.Price);   // ←
 
         return product.ToResponse();
     }

@@ -7,3 +7,5 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: {{ .Values.config.aspnetcoreEnvironment | quote }}
   ASPNETCORE_HTTP_PORTS: {{ .Values.service.targetPort | quote }}
+  Serilog__MinimumLevel__Default: {{ .Values.config.serilogMinimumLevel | quote }}   # ←
+  Seq__ServerUrl: {{ .Values.config.seqServerUrl | quote }}                          # ←

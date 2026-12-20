@@ -7,3 +7,5 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: Development   # habilita Scalar
   ASPNETCORE_HTTP_PORTS: "8080"
+  Serilog__MinimumLevel__Default: Information
+  Seq__ServerUrl: http://seq.logging.svc.cluster.local:5341

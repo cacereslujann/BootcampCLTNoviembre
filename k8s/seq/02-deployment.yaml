@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seq
+  namespace: logging
+  labels:
+    app.kubernetes.io/name: seq
+    app.kubernetes.io/part-of: observability
+spec:
+  replicas: 1          # Seq (edición individual) no escala horizontalmente
+  strategy:
+    type: Recreate     # el volumen es ReadWriteOnce: no puede haber dos pods usándolo a la vez
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seq
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seq
+        app.kubernetes.io/part-of: observability
+    spec:
+      containers:
+        - name: seq
+          image: datalust/seq:2024.3
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ACCEPT_EULA   # obligatorio: acepta la licencia de Seq (uso gratuito individual)
+              value: "Y"
+          ports:
+            - name: ui
+              containerPort: 80     # interfaz web
+              protocol: TCP
+            - name: ingest
+              containerPort: 5341   # recepción de logs (Serilog.Sinks.Seq)
+              protocol: TCP
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          startupProbe:
+            tcpSocket:
+              port: ingest
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            tcpSocket:
+              port: ingest
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: ingest
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: seq-data

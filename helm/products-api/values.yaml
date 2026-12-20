@@ -10,9 +10,15 @@ service:
   port: 80
   targetPort: 8080
 
-# Configuración no sensible (va al ConfigMap).
+image:
+  repository: products-api
+  tag: "1.2"         
+  pullPolicy: IfNotPresent
+
 config:
   aspnetcoreEnvironment: Development
+  serilogMinimumLevel: Information                            
+  seqServerUrl: http://seq.logging.svc.cluster.local:5341    
 
 # El Secret con ConnectionStrings__BootcampDb.
 secret:

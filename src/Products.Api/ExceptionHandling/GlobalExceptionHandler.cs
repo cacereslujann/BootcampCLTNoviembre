@@ -59,7 +59,11 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         };
 
         if (problem.Status >= StatusCodes.Status500InternalServerError)
-            logger.LogError(exception, "Error no controlado: {ExceptionType}", exception.GetType().Name);
+            logger.LogError(exception, "Error no controlado {ExceptionType} en {RequestPath}",
+                exception.GetType().Name, context.Request.Path.Value);
+        else
+            logger.LogWarning("Solicitud rechazada con {StatusCode}: {Reason}",
+                problem.Status, problem.Detail ?? problem.Title);
 
         context.Response.StatusCode = problem.Status!.Value;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
