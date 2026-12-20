@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bootcamp_db
+      POSTGRES_USER: bootcamp_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"   
+    volumes:
+      - pgdata:/var/lib/postgresql/data              
+      - ./database:/docker-entrypoint-initdb.d:ro    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bootcamp_user -d bootcamp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development  
+      ConnectionStrings__BootcampDb: "Host=db;Port=5432;Database=bootcamp_db;Username=bootcamp_user;Password=${POSTGRES_PASSWORD}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy  
+
+volumes:
+  pgdata:

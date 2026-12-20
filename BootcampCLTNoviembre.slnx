@@ -11,5 +11,4 @@
     <Project Path="src/Products.Domain/Products.Domain.csproj" Id="7459fc65-23df-4ec3-8d45-3630cf3f35d2" />
     <Project Path="src/Products.Infrastructure/Products.Infrastructure.csproj" Id="b3b1e08e-cbee-448d-a02c-a5a3887095d6" />
   </Folder>
-  <Project Path="BootcampCLTNoviembre/BootcampCLTNoviembre.csproj" />
 </Solution>
