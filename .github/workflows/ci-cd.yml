@@ -1,0 +1,100 @@
+name: CI-CD Products API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: products-api
+
+jobs:
+  # ---------------------------------------------------------------- CI
+  ci:
+    name: CI - Restore, build y validacion
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore BootcampCLTNoviembre.slnx
+
+      - name: Build
+        run: dotnet build BootcampCLTNoviembre.slnx --configuration Release --no-restore
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Validar chart de Helm
+        run: |
+          helm lint helm/products-api
+          helm template products-api helm/products-api > /dev/null
+
+      - name: Build de la imagen Docker
+        run: docker build -t "$IMAGE_NAME:${GITHUB_SHA::7}" .
+
+  # ---------------------------------------------------------------- CD
+  cd:
+    name: CD - Deploy en Kubernetes (kind)
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Crear cluster de Kubernetes efimero (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Build y carga de la imagen en el cluster
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          docker build -t "$IMAGE_NAME:$TAG" .
+          kind load docker-image "$IMAGE_NAME:$TAG" --name ci
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy con Helm
+        run: |
+          helm upgrade --install products-api helm/products-api \
+            --namespace bootcamp --create-namespace \
+            --set image.repository="$IMAGE_NAME" \
+            --set-string image.tag="$TAG" \
+            --set image.pullPolicy=Never \
+            --set config.seqServerUrl="" \
+            --set secret.create=true \
+            --set-string "secret.connectionString=Host=postgres;Port=5432;Database=bootcamp_db;Username=bootcamp_user;Password=ci-dummy" \
+            --wait --timeout 3m
+
+      - name: Verificar el despliegue
+        run: |
+          kubectl rollout status deployment/products-api -n bootcamp --timeout=120s
+          kubectl get pods,services -n bootcamp
+
+          # Prueba HTTP desde dentro del cluster (no necesita base de datos).
+          kubectl run smoke-test -n bootcamp \
+            --image=curlimages/curl:8.12.1 \
+            --restart=Never --rm -i --command -- \
+            curl --fail --silent --show-error --retry 10 --retry-delay 3 \
+              -o /dev/null -w "HTTP %{http_code}\n" \
+              http://products-api/openapi/v1.json

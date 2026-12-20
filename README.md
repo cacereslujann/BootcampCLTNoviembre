@@ -15,7 +15,9 @@ database/                  Scripts SQL: tabla products, datos de ejemplo y consu
 Dockerfile                 Imagen multistage (SDK para compilar, runtime Alpine para ejecutar)
 docker-compose.yml         API + PostgreSQL
 k8s/                       Manifiestos de Kubernetes (ConfigMap, Deployment, Service, plantilla de Secret)
+k8s/seq/                   Seq para centralizar los logs
 helm/products-api/         Chart de Helm
+.github/workflows/         Pipeline de CI/CD (GitHub Actions)
 ```
 
 Dependencias entre capas: `Api -> Application, Infrastructure`, `Infrastructure -> Application -> Domain`. **Domain no depende de nada.**
@@ -87,8 +89,8 @@ Requisitos: Minikube, kubectl y Helm. La API usa el PostgreSQL del compose (`doc
 
 ```powershell
 minikube start --driver=docker
-docker build -t products-api:1.0 .
-minikube image load products-api:1.0
+docker build -t products-api:1.2 .
+minikube image load products-api:1.2
 
 kubectl create namespace bootcamp
 kubectl config set-context --current --namespace=bootcamp
@@ -125,6 +127,38 @@ kubectl port-forward service/products-api 8081:80
 ```
 
 API: http://localhost:8081/scalar
+
+## Observabilidad (Serilog + Seq)
+
+- **Logging estructurado con Serilog:** los mensajes usan propiedades con nombre (`{ProductId}`, `{StatusCode}`, `{RequestPath}`…), no texto concatenado. Todos los eventos llevan además `Application`, `Environment` y `MachineName` (en Kubernetes, el nombre del pod).
+- **Un log por petición HTTP** (`UseSerilogRequestLogging`) con el nivel según el resultado:
+
+| Resultado | Nivel |
+|---|---|
+| 2xx / 3xx | Information |
+| 4xx (error del cliente) | Warning |
+| 5xx o excepción | Error |
+| Documentación (`/scalar`, `/openapi`) | Debug (no se registra con el nivel por defecto) |
+
+- **Logs de negocio** en los handlers: `Producto creado`, `actualizado`, `modificado parcialmente` y `eliminado`, con sus propiedades.
+- **Centralización:** los pods envían los logs a **Seq**, desplegado en Kubernetes (namespace `logging`, manifiestos en `k8s/seq/`). La URL llega por configuración (`Seq__ServerUrl`).
+
+```powershell
+kubectl apply -f k8s/seq/00-namespace.yaml
+kubectl apply -f k8s/seq
+kubectl port-forward -n logging service/seq-ui 5380:80
+```
+
+Interfaz de Seq: http://localhost:5380. Filtros útiles: `@Level = 'Warning'`, `StatusCode >= 400`, `ProductId = 21`, `MachineName = '<nombre-del-pod>'`.
+
+## CI/CD (GitHub Actions)
+
+El pipeline `.github/workflows/ci-cd.yml` se ejecuta en cada push y pull request a `main`:
+
+- **CI:** restore y build de la solución en Release, validación del chart (`helm lint` y `helm template`) y build de la imagen Docker.
+- **CD (simulado):** crea un clúster de Kubernetes efímero con **kind**, carga la imagen etiquetada con el commit, despliega con **Helm** y verifica el despliegue (`rollout status` y una prueba HTTP desde dentro del clúster).
+
+Las versiones se marcan con tags de Git (`v1.0`, `v1.1`, …) y las imágenes con la versión o el commit, nunca con `latest`.
 
 ## Decisiones de diseño
 
