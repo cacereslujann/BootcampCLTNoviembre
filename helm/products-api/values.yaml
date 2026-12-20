@@ -1,0 +1,51 @@
+replicaCount: 2
+
+image:
+  repository: products-api
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+# Configuración no sensible (va al ConfigMap).
+config:
+  aspnetcoreEnvironment: Development
+
+# El Secret con ConnectionStrings__BootcampDb.
+secret:
+  name: products-api-secret
+  # false: el Secret se crea fuera de Helm (kubectl create secret) para no versionar credenciales.
+  create: false
+  connectionString: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+probes:
+  startup:
+    failureThreshold: 30
+    periodSeconds: 2
+  readiness:
+    periodSeconds: 10
+  liveness:
+    initialDelaySeconds: 10
+    periodSeconds: 20
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
